@@ -13,7 +13,9 @@ class AppColors {
   static const Color sun = Color(0xFFFFE2A8);
   static const Color sand = Color(0xFFF3DCC2);
   static const Color plum = Color(0xFF7A3552);
-
+  static const Color duneRose = Color(0xFFB65C63);
+  static const Color duneClay = Color(0xFFD98C6A);
+  
   // Surfaces and text
   static const Color cream = Color(0xFFFBF6EE);
   static const Color ink = Color(0xFF2A1A2E);

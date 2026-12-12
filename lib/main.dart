@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
+import 'features/home/widgets/sunrise_scene.dart';
 
 void main() {
   runApp(const BikNahyaApp());
@@ -33,12 +34,12 @@ class HomeScreen extends StatelessWidget {
       body: Container(
         height: 620,
         width: double.infinity,
+        // Sunrise sky gradient
         decoration: const BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              // skyNight، skyPurple، skyMauve، coral، peach
               AppColors.skyNight,
               AppColors.skyPurple,
               AppColors.skyMauve,
@@ -47,35 +48,59 @@ class HomeScreen extends StatelessWidget {
             ],
           ),
         ),
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // ✏️ تمرين 3: شريط التاريخ الزجاجي
-                Container(
-                padding: EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.14),
-                  borderRadius:BorderRadius.circular(999),
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.25))
-                ),
-                  child: const Text(
-                    'السبت ١٢ ديسمبر',
-                    style: TextStyle(color: Colors.white, fontSize: 13),
-                  ),
-                ),
-                const SizedBox(height: 24),
-
-                // ✏️ تمرين 2: خلي النصين بلون أبيض
-                const Text('صباح الخير', style: TextStyle(fontSize: 32,color: Colors.white)),
-                const Text(
-                  'ابدأ يومك بذكر الله',
-                  style: TextStyle(fontSize: 16,color: Colors.white)),
-              ],
+        // Layers: the scene at the back, the content on top
+        child: Stack(
+          children: [
+            // Layer 1: sun, dunes and mosque at the bottom
+            const Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: 220,
+              child: SunriseScene(),
             ),
-          ),
+
+            // Layer 2: date and greeting
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Glass date chip
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.25),
+                        ),
+                      ),
+                      child: const Text(
+                        'السبت ١٢ ديسمبر',
+                        style: TextStyle(color: Colors.white, fontSize: 13),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+
+                    // Greeting
+                    const Text(
+                      'صباح الخير',
+                      style: TextStyle(fontSize: 32, color: Colors.white),
+                    ),
+                    const Text(
+                      'ابدأ يومك بذكر الله',
+                      style: TextStyle(fontSize: 16, color: Colors.white),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
