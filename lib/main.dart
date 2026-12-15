@@ -5,7 +5,7 @@ import 'core/theme/app_theme.dart';
 import 'features/home/widgets/sunrise_scene.dart';
 import 'models/dhikr.dart';
 import 'services/adhkar_service.dart';
-
+import 'features/home/widgets/dhikr_card.dart';
 
 void main() {
   runApp(const BikNahyaApp());
@@ -27,7 +27,6 @@ class BikNahyaApp extends StatelessWidget {
     );
   }
 }
-
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -92,7 +91,10 @@ class HomeScreen extends StatelessWidget {
                             ),
                             child: const Text(
                               'السبت ١٢ ديسمبر',
-                              style: TextStyle(color: Colors.white, fontSize: 13),
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 13,
+                              ),
                             ),
                           ),
                           const SizedBox(height: 24),
@@ -139,15 +141,8 @@ class HomeScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       for (final d in adhkar) ...[
-                        Text(
-                          d.text,
-                          style: const TextStyle(
-                            fontFamily: 'Amiri',
-                            fontSize: 20,
-                          ),
-                        ),
-                        Text(d.countLabel),
-                        const SizedBox(height: 16),
+                        DhikrCard(dhikr: d),
+                        const SizedBox(height: 12),
                       ],
                     ],
                   ),
