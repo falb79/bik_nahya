@@ -21,7 +21,7 @@ class Dhikr {
     );
   }
 
-  String get countLabel {
+    static String labelFor(int count) {
     if (count == 1) {
       return ("مرة واحدة");
     } else if (count == 2) {
@@ -32,4 +32,6 @@ class Dhikr {
       return ("$count مرات");
     }
   }
+
+    String get countLabel => labelFor(count);
 }
