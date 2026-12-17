@@ -3,90 +3,83 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../models/dhikr.dart';
 
-import 'package:flutter/services.dart';
-
-// DhikrCard (القالب)
-//  └ Container (صندوق أبيض، زوايا مدورة، ظل)
-//     └ Column (تحت بعض)
-//        ├ Text: نص الذكر
-//        ├ SizedBox: مسافة
-//        └ Row (جنب بعض)
-//           ├ Text: "3 مرات"
-//           └ Text: "رواه مسلم"
-
-/// One dhikr shown as a white card.
-class DhikrCard extends StatefulWidget {
+/// One dhikr card. It only shows what its parent gives it.
+class DhikrCard extends StatelessWidget {
   final Dhikr dhikr;
+  final int remaining;          // how many times are left
+  final bool isFocused;         // is it this card's turn?
+  final VoidCallback onTap;     // tell the parent: I was tapped
+  final VoidCallback onLongPress; // tell the parent: reset me
 
-  const DhikrCard({super.key, required this.dhikr});
+  const DhikrCard({
+    super.key,
+    required this.dhikr,
+    required this.remaining,
+    required this.isFocused,
+    required this.onTap,
+    required this.onLongPress,
+  });
 
-  @override
-  State<DhikrCard> createState() => _DhikrCardState();
-}
+  bool get isDone => remaining == 0;
 
-class _DhikrCardState extends State<DhikrCard> {
-  late int remaining = widget.dhikr.count;
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: () {
-        setState(() {
-          if (remaining > 0) {
-            remaining--;
-            if (remaining == 0) {
-              HapticFeedback.mediumImpact(); // اهتزاز واضح لما يخلص الذكر
-            } else {
-              HapticFeedback.selectionClick(); // نقرة خفيفة مع كل ضغطة
-            }
-          }
-        });
-      },
-      onLongPress: () {
-        setState(() {
-          remaining = widget.dhikr.count; // رجّعي العداد للبداية
-        });
-        HapticFeedback.heavyImpact();
-      },
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.plum.withValues(alpha: 0.08),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
+      onTap: onTap,
+      onLongPress: onLongPress,
+      child: AnimatedOpacity(
+        duration: const Duration(milliseconds: 350),
+        opacity: isDone ? 0.55 : 1,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 350),
+          width: double.infinity,
+          padding: EdgeInsets.all(isFocused ? 22 : 16),
+          decoration: BoxDecoration(
+            color: isDone ? AppColors.cream : Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: isFocused ? AppColors.coral : Colors.transparent,
+              width: 1.5,
             ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              widget.dhikr.text,
-              style: const TextStyle(
-                fontFamily: 'Amiri',
-                fontSize: 20,
-                height: 1.9,
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.plum.withValues(alpha: isFocused ? 0.18 : 0.06),
+                blurRadius: isFocused ? 24 : 10,
+                offset: const Offset(0, 6),
               ),
-            ),
-            const SizedBox(height: 10),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  remaining > 0 ? ' ${Dhikr.labelFor(remaining)}' : 'تم',
-                  style: const TextStyle(fontSize: 12, color: AppColors.muted),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                dhikr.text,
+                style: TextStyle(
+                  fontFamily: 'Amiri',
+                  fontSize: isFocused ? 24 : 18,
+                  height: 1.9,
                 ),
-                Text(
-                  widget.dhikr.source,
-                  style: const TextStyle(fontSize: 12, color: AppColors.muted),
-                ),
-              ],
-            ),
-          ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    isDone ? '✓ تم' : 'متبقي ${Dhikr.labelFor(remaining)}',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: isFocused ? FontWeight.w600 : FontWeight.normal,
+                      color: isFocused ? AppColors.coral : AppColors.muted,
+                    ),
+                  ),
+                  Text(
+                    dhikr.source,
+                    style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -5,7 +5,7 @@ import 'core/theme/app_theme.dart';
 import 'features/home/widgets/sunrise_scene.dart';
 import 'models/dhikr.dart';
 import 'services/adhkar_service.dart';
-import 'features/home/widgets/dhikr_card.dart';
+import 'features/home/widgets/adhkar_timeline.dart';
 
 void main() {
   runApp(const BikNahyaApp());
@@ -137,15 +137,7 @@ class HomeScreen extends StatelessWidget {
                 final adhkar = snapshot.data!;
                 return Padding(
                   padding: const EdgeInsets.all(24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      for (final d in adhkar) ...[
-                        DhikrCard(dhikr: d),
-                        const SizedBox(height: 12),
-                      ],
-                    ],
-                  ),
+                  child: AdhkarTimeline(adhkar: adhkar),
                 );
               },
             ),
