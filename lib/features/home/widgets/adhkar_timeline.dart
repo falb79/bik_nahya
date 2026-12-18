@@ -24,6 +24,13 @@ class _AdhkarTimelineState extends State<AdhkarTimeline> {
 
   bool get allDone => remaining.every((r) => r == 0);
 
+  //  كم ذكر خلص؟
+  int get doneCount => remaining.where((r) => r == 0).length;
+
+  // ✏️ النسبة من 0 إلى 1
+  double get progress =>
+      widget.adhkar.length == 0 ? 0 : doneCount / widget.adhkar.length;
+
   // Finds the next dhikr that is not finished yet, after [from].
   int _nextOpen(int from) {
     for (var k = 1; k <= remaining.length; k++) {
@@ -66,30 +73,109 @@ class _AdhkarTimelineState extends State<AdhkarTimeline> {
     HapticFeedback.heavyImpact();
   }
 
-  @override
+    @override
   Widget build(BuildContext context) {
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (var i = 0; i < widget.adhkar.length; i++) ...[
-          DhikrCard(
-            dhikr: widget.adhkar[i],
-            remaining: remaining[i],
-            isFocused: i == focus,
-            onTap: () => _tap(i),
-            onLongPress: () => _reset(i),
-          ),
-          const SizedBox(height: 12),
-        ],
-        if (allDone)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 16),
-            child: Text(
-              'اكتمل نصف الشمس ☀️ تقبّل الله',
+        // ===== Title: "أذكار الصباح" and "٢ من ٧" =====
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text(
+              'أذكار الصباح',
               style: TextStyle(
                 fontFamily: 'Amiri',
-                fontSize: 22,
+                fontSize: 24,
                 fontWeight: FontWeight.bold,
-                color: AppColors.plum,
+                color: AppColors.ink,
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.7),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                'أتممت ${doneCount} من ${widget.adhkar.length}',
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.plum,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+
+        // ===== The progress line beside the cards =====
+        Stack(
+          children: [
+            // Layer 1: the line (on the start side = right in Arabic)
+            PositionedDirectional(
+              start: 0,
+              top: 0,
+              bottom: 0,
+              width: 4,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: AppColors.plum.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                alignment: Alignment.topCenter,
+                child: AnimatedFractionallySizedBox(
+                  duration: const Duration(milliseconds: 500),
+                  heightFactor: progress,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [AppColors.peach, AppColors.coral],
+                      ),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
+            // Layer 2: the cards, with space for the line
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 18),
+              child: Column(
+                children: [
+                  for (var i = 0; i < widget.adhkar.length; i++) ...[
+                    DhikrCard(
+                      dhikr: widget.adhkar[i],
+                      remaining: remaining[i],
+                      isFocused: i == focus,
+                      onTap: () => _tap(i),
+                      onLongPress: () => _reset(i),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+
+        if (allDone)
+          const Center(
+            child: Padding(
+              padding: EdgeInsets.symmetric(vertical: 16),
+              child: Text(
+                'أتممت أذكار الصباح ☀️\nحفظك الله في يومك',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: 'Amiri',
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.plum,
+                ),
               ),
             ),
           ),
