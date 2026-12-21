@@ -5,6 +5,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../models/dhikr.dart';
 import 'dhikr_card.dart';
 import '../../../services/storage_service.dart';
+import '../../../services/streak_service.dart';
 
 /// The list of adhkar. It remembers the counts and whose turn it is.
 class AdhkarTimeline extends StatefulWidget {
@@ -44,10 +45,9 @@ class _AdhkarTimelineState extends State<AdhkarTimeline> {
       // Focus on the first dhikr that is not finished yet
       focus = remaining.indexWhere((r) => r > 0);
     });
+
   }
 
-  
-    
   // Saves today's counts
   void _save() {
     // 1. An empty map: id -> how many are left
@@ -61,8 +61,6 @@ class _AdhkarTimelineState extends State<AdhkarTimeline> {
     // 3. Put it in the drawer
     StorageService.saveProgress('morning', progress);
   }
-  
-
 
   bool get allDone => remaining.every((r) => r == 0);
 
@@ -105,10 +103,12 @@ class _AdhkarTimelineState extends State<AdhkarTimeline> {
     } else {
       HapticFeedback.selectionClick();
     }
-     _save();
-  }
 
-  
+    if (allDone) {
+      StreakService.markDone('morning');
+    }
+    _save();
+  }
 
   void _reset(int i) {
     setState(() {
@@ -119,7 +119,7 @@ class _AdhkarTimelineState extends State<AdhkarTimeline> {
     _save();
   }
 
-    @override
+  @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
