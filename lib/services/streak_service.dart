@@ -22,18 +22,32 @@ class StreakService {
   }
 
   // ━━━ اللحظة ٣: نحسب الـ streak ━━━
-  static Future<int> currentStreak() async {
+    static Future<int> currentStreak() async {
     var day = DateTime.now();
+    final days = <int>[await statusOf(day)]; // نبدأ باليوم
 
-    // اليوم إذا ما خلص، ما نحسبه ضدك، نبدأ من أمس
-    if (await statusOf(day) < 2) {
+    // نرجع لورا يوم يوم، لين نلقى يوم مو كامل
+    while (true) {
       day = day.subtract(const Duration(days: 1));
+      final status = await statusOf(day);
+      days.insert(0, status); // نحطه في أول القائمة لأنه أقدم
+      if (status < 2) break;  // انقطع، ما نحتاج نرجع أبعد
     }
 
+    return countStreak(days);
+  }
+
+    // الأيام من الأقدم للأحدث، وآخر وحدة = اليوم
+  static int countStreak(List<int> days) {
+    var i = days.length - 1; // نبدأ من اليوم
+
+    // اليوم إذا ما خلص، ما نحسبه ضدك
+    if (i >= 0 && days[i] < 2) i--;
+
     var streak = 0;
-    while (await statusOf(day) == 2) {
+    while (i >= 0 && days[i] == 2) {
       streak++;
-      day = day.subtract(const Duration(days: 1));
+      i--; // نرجع يوم لورا
     }
     return streak;
   }
