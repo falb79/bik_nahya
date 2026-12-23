@@ -51,4 +51,21 @@ class StreakService {
     }
     return streak;
   }
+
+    // يرجّع تاريخ الأحد اللي بداية أسبوع [day]
+  static DateTime sundayOf(DateTime day) {
+    final daysSinceSunday = day.weekday % 7;
+    return day.subtract(Duration(days: daysSinceSunday));
+  }
+
+  // حالة أيام الأسبوع السبعة، من الأحد للسبت
+  static Future<List<int>> weekStatuses() async {
+    final sunday = sundayOf(DateTime.now());
+    final week = <int>[];
+    for (var i = 0; i < 7; i++) {
+      final day = sunday.add(Duration(days: i));
+      week.add(await statusOf(day));
+    }
+    return week;
+  }
 }
