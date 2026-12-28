@@ -6,6 +6,7 @@ import 'features/home/widgets/sunrise_scene.dart';
 import 'models/dhikr.dart';
 import 'services/adhkar_service.dart';
 import 'features/home/widgets/adhkar_timeline.dart';
+import 'features/home/widgets/week_row.dart';
 
 void main() {
   runApp(const BikNahyaApp());
@@ -107,6 +108,25 @@ class HomeScreen extends StatelessWidget {
                           const Text(
                             'ابدأ يومك بذكر الله',
                             style: TextStyle(fontSize: 16, color: Colors.white),
+                          ),
+                          const SizedBox(height: 20),
+                          Container(
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.14),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.25),
+                              ),
+                              borderRadius: BorderRadius.circular(22),
+                            ),
+                            child: const Column(
+                              // ← هنا الـ Column اللي يجمعهم
+                              children: [
+                                WeekRow(),
+                                SizedBox(height: 12),
+                                StreakMessage(),
+                              ],
+                            ),
                           ),
                         ],
                       ),

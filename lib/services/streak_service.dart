@@ -68,4 +68,10 @@ class StreakService {
     }
     return week;
   }
+
+    // هل خلّص [period] (morning أو evening) في يوم [day]؟
+  static Future<bool> isDone(String period, DateTime day) async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool('done_${period}_${_dateKey(day)}') ?? false;
+  }
 }
