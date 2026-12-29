@@ -21,4 +21,15 @@ class AppColors {
   static const Color ink = Color(0xFF2A1A2E);
   static const Color muted = Color(0xFF6B5A66);
   static const Color deepPlum = Color(0xFF3A1D35);
+
+  // Night (evening theme)
+  static const Color nightSkyTop = Color(0xFF070B1F);
+  static const Color nightSkyMid = Color(0xFF121C45);
+  static const Color nightSkyLow = Color(0xFF2E2A63);
+  static const Color moon = Color(0xFFF3F5FF);
+  static const Color moonGlow = Color(0xFFC9D4F2);
+  static const Color nightDuneFar = Color(0xFF3B2A55);
+  static const Color nightDuneMid = Color(0xFF241A3D);
+  static const Color nightGround = Color(0xFF150F28);
+  static const Color windowGlow = Color(0xFFF4C27A);
 }

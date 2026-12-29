@@ -132,11 +132,11 @@ class _AdhkarTimelineState extends State<AdhkarTimeline> {
             Flexible(
               child: Text(
                 isMorning ? 'أذكار الصباح' : 'أذكار المساء',
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: 'Amiri',
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.ink,
+                  color: isMorning ? AppColors.ink : Colors.white,
                 ),
               ),
             ),
@@ -213,19 +213,19 @@ class _AdhkarTimelineState extends State<AdhkarTimeline> {
         ),
 
         if (allDone)
-           Center(
+          Center(
             child: Padding(
-              padding: EdgeInsets.symmetric(vertical: 16),
+              padding: const EdgeInsets.symmetric(vertical: 16),
               child: Text(
                 isMorning
                     ? 'أتممت أذكار الصباح ☀️\nحفظك الله في يومك'
                     : 'أتممت أذكار المساء 🌙\nحفظك الله في ليلتك',
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: 'Amiri',
                   fontSize: 22,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.plum,
+                  color: isMorning ? AppColors.plum : AppColors.moon,
                 ),
               ),
             ),

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
 import 'features/home/widgets/sunrise_scene.dart';
+import 'features/home/widgets/night_scene.dart';
 import 'models/dhikr.dart';
 import 'services/adhkar_service.dart';
 import 'features/home/widgets/adhkar_timeline.dart';
@@ -35,9 +36,13 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Morning or evening, decided by the clock
+    final period = PeriodService.current();
+    final isMorning = period == 'morning';
+
     return Scaffold(
       // The whole page scrolls down
-      backgroundColor: AppColors.sand,
+      backgroundColor: isMorning ? AppColors.sand : AppColors.nightGround,
       body: SingleChildScrollView(
         child: Column(
           children: [
@@ -45,31 +50,40 @@ class HomeScreen extends StatelessWidget {
             Container(
               height: 620,
               width: double.infinity,
-              // Sunrise sky gradient
-              decoration: const BoxDecoration(
+              // Sky gradient: sunrise in the morning, night in the evening
+              decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [
-                    AppColors.skyNight,
-                    AppColors.skyPurple,
-                    AppColors.skyMauve,
-                    AppColors.coral,
-                    AppColors.peach,
-                  ],
+                  colors: isMorning
+                      ? const [
+                          AppColors.skyNight,
+                          AppColors.skyPurple,
+                          AppColors.skyMauve,
+                          AppColors.coral,
+                          AppColors.peach,
+                        ]
+                      : const [
+                          AppColors.nightSkyTop,
+                          AppColors.nightSkyMid,
+                          AppColors.nightSkyLow,
+                        ],
                 ),
               ),
               // Layers: the scene at the back, the content on top
               child: Stack(
                 children: [
-                  // Layer 1: sun, dunes and mosque at the bottom
-                  const Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    height: 220,
-                    child: SunriseScene(),
-                  ),
+                  // Layer 1: the scene (sunrise at the bottom, or the whole night sky)
+                  if (isMorning)
+                    const Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      height: 220,
+                      child: SunriseScene(),
+                    )
+                  else
+                    const Positioned.fill(child: NightScene()),
 
                   // Layer 2: date and greeting
                   SafeArea(
@@ -102,13 +116,21 @@ class HomeScreen extends StatelessWidget {
                           const SizedBox(height: 24),
 
                           // Greeting
-                          const Text(
-                            'صباح الخير',
-                            style: TextStyle(fontSize: 32, color: Colors.white),
+                          Text(
+                            isMorning ? 'صباح الخير' : 'مساء الخير',
+                            style: const TextStyle(
+                              fontSize: 32,
+                              color: Colors.white,
+                            ),
                           ),
-                          const Text(
-                            'ابدأ يومك بذكر الله',
-                            style: TextStyle(fontSize: 16, color: Colors.white),
+                          Text(
+                            isMorning
+                                ? 'ابدأ يومك بذكر الله'
+                                : 'اختم يومك بذكر الله',
+                            style: const TextStyle(
+                              fontSize: 16,
+                              color: Colors.white,
+                            ),
                           ),
                           const SizedBox(height: 20),
                           Container(
@@ -137,9 +159,9 @@ class HomeScreen extends StatelessWidget {
               ),
             ),
 
-            // ===== Morning adhkar, loaded from the JSON file =====
+            // ===== Adhkar of the current period, loaded from the JSON file =====
             FutureBuilder<List<Dhikr>>(
-              future: AdhkarService.load(PeriodService.current()),
+              future: AdhkarService.load(period),
               builder: (context, snapshot) {
                 // Something went wrong while reading the file
                 if (snapshot.hasError) {
@@ -158,7 +180,7 @@ class HomeScreen extends StatelessWidget {
                 final adhkar = snapshot.data!;
                 return Padding(
                   padding: const EdgeInsets.all(24),
-                  child: AdhkarTimeline(adhkar: adhkar, period:PeriodService.current()),
+                  child: AdhkarTimeline(adhkar: adhkar, period: period),
                 );
               },
             ),
