@@ -10,8 +10,9 @@ import '../../../services/streak_service.dart';
 /// The list of adhkar. It remembers the counts and whose turn it is.
 class AdhkarTimeline extends StatefulWidget {
   final List<Dhikr> adhkar;
+  final String period; // 'morning' أو 'evening'
 
-  const AdhkarTimeline({super.key, required this.adhkar});
+  const AdhkarTimeline({super.key, required this.adhkar, required this.period});
 
   @override
   State<AdhkarTimeline> createState() => _AdhkarTimelineState();
@@ -32,7 +33,7 @@ class _AdhkarTimelineState extends State<AdhkarTimeline> {
 
   // Brings back today's counts when the app opens
   Future<void> _loadSaved() async {
-    final saved = await StorageService.loadProgress('morning');
+    final saved = await StorageService.loadProgress(widget.period);
     if (saved.isEmpty) return;
 
     setState(() {
@@ -45,7 +46,6 @@ class _AdhkarTimelineState extends State<AdhkarTimeline> {
       // Focus on the first dhikr that is not finished yet
       focus = remaining.indexWhere((r) => r > 0);
     });
-
   }
 
   // Saves today's counts
@@ -59,10 +59,11 @@ class _AdhkarTimelineState extends State<AdhkarTimeline> {
     }
 
     // 3. Put it in the drawer
-    StorageService.saveProgress('morning', progress);
+    StorageService.saveProgress(widget.period, progress);
   }
 
   bool get allDone => remaining.every((r) => r == 0);
+  bool get isMorning => widget.period == 'morning';
 
   //  كم ذكر خلص؟
   int get doneCount => remaining.where((r) => r == 0).length;
@@ -105,7 +106,7 @@ class _AdhkarTimelineState extends State<AdhkarTimeline> {
     }
 
     if (allDone) {
-      StreakService.markDone('morning');
+      StreakService.markDone(widget.period);
     }
     _save();
   }
@@ -128,13 +129,15 @@ class _AdhkarTimelineState extends State<AdhkarTimeline> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
-              'أذكار الصباح',
-              style: TextStyle(
-                fontFamily: 'Amiri',
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-                color: AppColors.ink,
+            Flexible(
+              child: Text(
+                isMorning ? 'أذكار الصباح' : 'أذكار المساء',
+                style: const TextStyle(
+                  fontFamily: 'Amiri',
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.ink,
+                ),
               ),
             ),
             Container(
@@ -210,13 +213,15 @@ class _AdhkarTimelineState extends State<AdhkarTimeline> {
         ),
 
         if (allDone)
-          const Center(
+           Center(
             child: Padding(
               padding: EdgeInsets.symmetric(vertical: 16),
               child: Text(
-                'أتممت أذكار الصباح ☀️\nحفظك الله في يومك',
+                isMorning
+                    ? 'أتممت أذكار الصباح ☀️\nحفظك الله في يومك'
+                    : 'أتممت أذكار المساء 🌙\nحفظك الله في ليلتك',
                 textAlign: TextAlign.center,
-                style: TextStyle(
+                style: const TextStyle(
                   fontFamily: 'Amiri',
                   fontSize: 22,
                   fontWeight: FontWeight.bold,

@@ -7,6 +7,7 @@ import 'models/dhikr.dart';
 import 'services/adhkar_service.dart';
 import 'features/home/widgets/adhkar_timeline.dart';
 import 'features/home/widgets/week_row.dart';
+import 'services/period_service.dart';
 
 void main() {
   runApp(const BikNahyaApp());
@@ -138,7 +139,7 @@ class HomeScreen extends StatelessWidget {
 
             // ===== Morning adhkar, loaded from the JSON file =====
             FutureBuilder<List<Dhikr>>(
-              future: AdhkarService.loadMorning(),
+              future: AdhkarService.load(PeriodService.current()),
               builder: (context, snapshot) {
                 // Something went wrong while reading the file
                 if (snapshot.hasError) {
@@ -157,7 +158,7 @@ class HomeScreen extends StatelessWidget {
                 final adhkar = snapshot.data!;
                 return Padding(
                   padding: const EdgeInsets.all(24),
-                  child: AdhkarTimeline(adhkar: adhkar),
+                  child: AdhkarTimeline(adhkar: adhkar, period:PeriodService.current()),
                 );
               },
             ),

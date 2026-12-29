@@ -6,9 +6,8 @@ import '../models/dhikr.dart';
 
 /// Loads adhkar from the JSON files in assets.
 class AdhkarService {
-  static Future<List<Dhikr>> loadMorning() async {
-    // 1. Read the file as text
-    final text = await rootBundle.loadString('assets/adhkar/morning.json');
+  static Future<List<Dhikr>> load(String period) async {
+    final text = await rootBundle.loadString('assets/adhkar/$period.json');
 
     // 2. Turn the text into a list
     final list = jsonDecode(text) as List;
