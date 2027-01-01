@@ -54,10 +54,13 @@ class DhikrCard extends StatelessWidget {
             children: [
               Text(
                 dhikr.text,
+                // Quran: lines stretched edge to edge, like a mushaf page
+                textAlign: dhikr.isQuran ? TextAlign.justify : TextAlign.start,
                 style: TextStyle(
-                  fontFamily: 'Amiri',
+                  // Quran verses: the font made for the Uthmani script
+                  fontFamily: dhikr.isQuran ? 'AmiriQuran' : 'Amiri',
                   fontSize: isFocused ? 24 : 18,
-                  height: 1.9,
+                  height: dhikr.isQuran ? 2.0 : 1.9,
                 ),
               ),
               const SizedBox(height: 10),
@@ -72,14 +75,132 @@ class DhikrCard extends StatelessWidget {
                       color: isFocused ? AppColors.coral : AppColors.muted,
                     ),
                   ),
-                  Text(
-                    dhikr.source,
-                    style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                  // ⓘ button: the source, grade and virtue in a sheet.
+                  // A button inside the card wins the tap, so it doesn't count.
+                  IconButton(
+                    onPressed: () => _showDetails(context),
+                    icon: const Icon(Icons.menu_book_rounded),
+                    color: AppColors.muted,
+                    iconSize: 20,
+                    visualDensity: VisualDensity.compact,
+                    tooltip: 'تفاصيل الذكر',
                   ),
                 ],
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  // ===== The details sheet: grade, virtue, source and reference =====
+  void _showDetails(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.cream,
+      showDragHandle: true,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (context) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Grade and count as small chips
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  if (dhikr.grade.isNotEmpty)
+                    _chip(dhikr.grade, const Color(0xFF3F7D5C)),
+                  _chip(dhikr.countLabel, AppColors.coral),
+                ],
+              ),
+              const SizedBox(height: 18),
+
+              if (dhikr.virtue.isNotEmpty) ...[
+                _label('الفضل'),
+                Text(
+                  '«${dhikr.virtue}»',
+                  style: const TextStyle(
+                    fontFamily: 'Amiri',
+                    fontSize: 19,
+                    height: 1.8,
+                    color: AppColors.plum,
+                  ),
+                ),
+                const SizedBox(height: 18),
+              ],
+
+              if (dhikr.quranRef.isNotEmpty) ...[
+                _label('الآيات'),
+                Text(
+                  dhikr.quranRef,
+                  style: const TextStyle(fontSize: 15, color: AppColors.ink),
+                ),
+                const SizedBox(height: 18),
+              ],
+
+              if (dhikr.source.isNotEmpty) ...[
+                _label('رواه'),
+                Text(
+                  dhikr.source,
+                  style: const TextStyle(fontSize: 15, color: AppColors.ink),
+                ),
+                const SizedBox(height: 18),
+              ],
+
+              if (dhikr.reference.isNotEmpty) ...[
+                _label('المصدر'),
+                Text(
+                  dhikr.reference,
+                  style: const TextStyle(fontSize: 14, color: AppColors.ink),
+                ),
+                if (dhikr.url.isNotEmpty)
+                  SelectableText(
+                    dhikr.url,
+                    textDirection: TextDirection.ltr,
+                    style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                  ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _label(String text) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Text(
+        text,
+        style: const TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+          color: AppColors.muted,
+        ),
+      ),
+    );
+  }
+
+  Widget _chip(String text, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+          color: color,
         ),
       ),
     );

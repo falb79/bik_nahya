@@ -9,6 +9,8 @@ import 'services/adhkar_service.dart';
 import 'features/home/widgets/adhkar_timeline.dart';
 import 'features/home/widgets/week_row.dart';
 import 'services/period_service.dart';
+import 'core/utils/arabic_date.dart';
+import 'features/settings/settings_screen.dart';
 
 void main() {
   runApp(const BikNahyaApp());
@@ -31,14 +33,50 @@ class BikNahyaApp extends StatelessWidget {
   }
 }
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
   @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  // Memory 1: morning or evening. Starts from the clock, the button flips it
+  String period = PeriodService.current();
+
+  // Memory 2: the adhkar of this period (loaded once, not on every rebuild)
+  late Future<List<Dhikr>> adhkarFuture = AdhkarService.load(period);
+
+  // Memory 3: goes up when a period is completed, so the week row reads again
+  int refresh = 0;
+
+  bool get isMorning => period == 'morning';
+
+  // The moon/sun button: switch to the other period of the same day
+  void _togglePeriod() {
+    setState(() {
+      period = isMorning ? 'evening' : 'morning';
+      adhkarFuture = AdhkarService.load(period);
+    });
+  }
+
+  // Called by AdhkarTimeline when all adhkar of the period are done
+  void _onCompleted() {
+    setState(() => refresh++);
+  }
+
+  // Opens the settings screen on top of the home screen
+  void _openSettings() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => SettingsScreen(isMorning: isMorning),
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
-    // Morning or evening, decided by the clock
-    final period = PeriodService.current();
-    final isMorning = period == 'morning';
 
     return Scaffold(
       // The whole page scrolls down
@@ -92,6 +130,10 @@ class HomeScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          // Top row: date chip and the moon/sun button
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
                           // Glass date chip
                           Container(
                             padding: const EdgeInsets.symmetric(
@@ -105,13 +147,68 @@ class HomeScreen extends StatelessWidget {
                                 color: Colors.white.withValues(alpha: 0.25),
                               ),
                             ),
-                            child: const Text(
-                              'السبت ١٢ ديسمبر',
-                              style: TextStyle(
+                            child: Text(
+                              ArabicDate.today(),
+                              style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 13,
                               ),
                             ),
+                          ),
+
+                          // The two buttons: moon/sun and settings
+                          Row(
+                            children: [
+                          // Moon in the morning (go to evening),
+                          // sun in the evening (go to morning)
+                          Material(
+                            color: isMorning
+                                ? const Color(0xFF2E2A63)
+                                : AppColors.sun,
+                            borderRadius: BorderRadius.circular(14),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(14),
+                              onTap: _togglePeriod,
+                              child: SizedBox(
+                                width: 44,
+                                height: 44,
+                                child: Icon(
+                                  isMorning
+                                      ? Icons.nightlight_round
+                                      : Icons.wb_sunny_rounded,
+                                  color: isMorning
+                                      ? AppColors.moon
+                                      : AppColors.coral,
+                                  semanticLabel: isMorning
+                                      ? 'التبديل إلى أذكار المساء'
+                                      : 'التبديل إلى أذكار الصباح',
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+
+                          // Settings button: glass, like the date chip
+                          Material(
+                            color: Colors.white.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(14),
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(14),
+                              onTap: _openSettings,
+                              child: const SizedBox(
+                                width: 44,
+                                height: 44,
+                                child: Icon(
+                                  Icons.settings_rounded,
+                                  color: Colors.white,
+                                  semanticLabel: 'الإعدادات',
+                                ),
+                              ),
+                            ),
+                          ),
+                            ],
+                          ),
+                            ],
                           ),
                           const SizedBox(height: 24),
 
@@ -142,12 +239,13 @@ class HomeScreen extends StatelessWidget {
                               ),
                               borderRadius: BorderRadius.circular(22),
                             ),
-                            child: const Column(
-                              // ← هنا الـ Column اللي يجمعهم
+                            child: Column(
                               children: [
-                                WeekRow(),
-                                SizedBox(height: 12),
-                                StreakMessage(),
+                                // The key changes when a period is completed,
+                                // so these two read the saved days again
+                                // Streak circle on top (only from 2 days), then the week
+                                StreakMessage(key: ValueKey('streak$refresh')),
+                                WeekRow(key: ValueKey('week$refresh')),
                               ],
                             ),
                           ),
@@ -161,15 +259,17 @@ class HomeScreen extends StatelessWidget {
 
             // ===== Adhkar of the current period, loaded from the JSON file =====
             FutureBuilder<List<Dhikr>>(
-              future: AdhkarService.load(period),
+              future: adhkarFuture,
               builder: (context, snapshot) {
                 // Something went wrong while reading the file
                 if (snapshot.hasError) {
                   return Text('خطأ: ${snapshot.error}');
                 }
 
-                // Still loading
-                if (!snapshot.hasData) {
+                // Still loading (also right after switching period,
+                // so we never show the old list with the new period)
+                if (snapshot.connectionState != ConnectionState.done ||
+                    !snapshot.hasData) {
                   return const Padding(
                     padding: EdgeInsets.all(24),
                     child: CircularProgressIndicator(),
@@ -180,7 +280,13 @@ class HomeScreen extends StatelessWidget {
                 final adhkar = snapshot.data!;
                 return Padding(
                   padding: const EdgeInsets.all(24),
-                  child: AdhkarTimeline(adhkar: adhkar, period: period),
+                  child: AdhkarTimeline(
+                    // A new key per period: the timeline starts fresh
+                    key: ValueKey(period),
+                    adhkar: adhkar,
+                    period: period,
+                    onCompleted: _onCompleted,
+                  ),
                 );
               },
             ),

@@ -6,13 +6,20 @@ import '../../../models/dhikr.dart';
 import 'dhikr_card.dart';
 import '../../../services/storage_service.dart';
 import '../../../services/streak_service.dart';
+import '../../../services/period_service.dart';
 
 /// The list of adhkar. It remembers the counts and whose turn it is.
 class AdhkarTimeline extends StatefulWidget {
   final List<Dhikr> adhkar;
   final String period; // 'morning' أو 'evening'
+  final VoidCallback onCompleted; // tell the parent: this period is done
 
-  const AdhkarTimeline({super.key, required this.adhkar, required this.period});
+  const AdhkarTimeline({
+    super.key,
+    required this.adhkar,
+    required this.period,
+    required this.onCompleted,
+  });
 
   @override
   State<AdhkarTimeline> createState() => _AdhkarTimelineState();
@@ -34,7 +41,8 @@ class _AdhkarTimelineState extends State<AdhkarTimeline> {
   // Brings back today's counts when the app opens
   Future<void> _loadSaved() async {
     final saved = await StorageService.loadProgress(widget.period);
-    if (saved.isEmpty) return;
+    // The user may have switched period while we were reading
+    if (!mounted || saved.isEmpty) return;
 
     setState(() {
       for (var i = 0; i < widget.adhkar.length; i++) {
@@ -64,6 +72,21 @@ class _AdhkarTimelineState extends State<AdhkarTimeline> {
 
   bool get allDone => remaining.every((r) => r == 0);
   bool get isMorning => widget.period == 'morning';
+
+  // Is now the time of this period? (morning 12am-12pm, evening 12pm-12am)
+  bool get isCountingTime => widget.period == PeriodService.current();
+
+  // The small line under the title
+  String get hint {
+    if (isCountingTime) {
+      return isMorning
+          ? 'أفضل وقت لأذكار الصباح: بعد الفجر'
+          : 'أفضل وقت لأذكار المساء: بعد العصر';
+    }
+    return isMorning
+        ? 'قراءتك الآن لن تُحسب في تتبّعك، لأنها خارج وقت أذكار الصباح'
+        : 'قراءتك الآن لن تُحسب في تتبّعك، لأنها خارج وقت أذكار المساء';
+  }
 
   //  كم ذكر خلص؟
   int get doneCount => remaining.where((r) => r == 0).length;
@@ -105,10 +128,17 @@ class _AdhkarTimelineState extends State<AdhkarTimeline> {
       HapticFeedback.selectionClick();
     }
 
-    if (allDone) {
-      StreakService.markDone(widget.period);
+    // Counted only in its own time
+    if (allDone && isCountingTime) {
+      _complete();
     }
     _save();
+  }
+
+  // Saves the half circle, then tells the parent to redraw the week row
+  Future<void> _complete() async {
+    await StreakService.markDone(widget.period);
+    widget.onCompleted();
   }
 
   void _reset(int i) {
@@ -156,6 +186,16 @@ class _AdhkarTimelineState extends State<AdhkarTimeline> {
               ),
             ),
           ],
+        ),
+        const SizedBox(height: 6),
+
+        // ===== Best time, or "not counted now" =====
+        Text(
+          hint,
+          style: TextStyle(
+            fontSize: 12,
+            color: isMorning ? AppColors.muted : Colors.white70,
+          ),
         ),
         const SizedBox(height: 16),
 
