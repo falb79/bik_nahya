@@ -4,7 +4,7 @@ import 'package:hijri/hijri_calendar.dart';
 class ArabicDate {
   // DateTime.weekday: Monday = 1 ... Sunday = 7
   static const _days = [
-    'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد',
+    'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد',
   ];
 
   static const _months = [

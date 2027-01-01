@@ -7,7 +7,7 @@ import 'day_circle.dart';
 class WeekRow extends StatelessWidget {
   const WeekRow({super.key});
 
-  static const _names = ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
+  static const _names = ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
 
   // نجيب لكل يوم: الصباح خالص؟ والمساء خالص؟
   Future<List<List<bool>>> _load() async {
@@ -73,7 +73,7 @@ class StreakMessage extends StatelessWidget {
 
   // يومين متتاليين / ٣ أيام متتالية / ١٢ يوماً متتالياً
   static String _days(int n) {
-    if (n == 2) return 'يومين متتاليين';
+    if (n == 2) return 'يومان متتاليان';
     if (n <= 10) return '${_ar(n)} أيام متتالية';
     return '${_ar(n)} يوماً متتالياً';
   }

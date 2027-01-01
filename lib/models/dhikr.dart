@@ -1,5 +1,6 @@
 class Dhikr {
   final String id;
+  final String title; // short name for the أذكاري list
   final String text;
   final int count;
   final String source; // who narrated it, e.g. "مسلم"
@@ -13,6 +14,7 @@ class Dhikr {
 
   Dhikr({
     required this.id,
+    required this.title,
     required this.text,
     required this.count,
     required this.source,
@@ -30,6 +32,7 @@ class Dhikr {
   factory Dhikr.fromJson(Map<String, dynamic> json) {
     return Dhikr(
       id: json['id'] as String,
+      title: json['title'] as String? ?? '',
       text: json['text'] as String,
       count: json['count'] as int,
       source: json['source'] as String? ?? '',
@@ -50,7 +53,7 @@ class Dhikr {
     if (count == 1) {
       return ("مرة واحدة");
     } else if (count == 2) {
-      return ("مرتين");
+      return ("مرتان");
     } else if (count > 10) {
       return ("$count مرة");
     } else {
@@ -59,4 +62,29 @@ class Dhikr {
   }
 
   String get countLabel => labelFor(count);
+
+  // ===== Estimated time (for long adhkar like 100 times) =====
+
+  /// About 0.4 s per word, plus 0.5 s to breathe, times the repetitions.
+  static int secondsFor(String text, int times) {
+    final words = text.trim().split(RegExp(r'\s+')).length;
+    return (times * (words * 0.4 + 0.5)).round();
+  }
+
+  /// 170 → "حوالي ٣ دقائق". Under a minute → null (nothing shown).
+  static String? timeLabel(int seconds) {
+    if (seconds < 60) return null;
+    final m = (seconds / 60).round();
+    final ar = m.toString().replaceAllMapped(
+          RegExp('[0-9]'),
+          (d) => '٠١٢٣٤٥٦٧٨٩'[int.parse(d[0]!)],
+        );
+    if (m == 1) return 'حوالي دقيقة';
+    if (m == 2) return 'حوالي دقيقتين';
+    if (m <= 10) return 'حوالي $ar دقائق';
+    return 'حوالي $ar دقيقة';
+  }
+
+  /// How long the times that are left will take, or null if short.
+  String? timeLeft(int remaining) => timeLabel(secondsFor(text, remaining));
 }

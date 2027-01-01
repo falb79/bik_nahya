@@ -11,8 +11,15 @@ import 'features/home/widgets/week_row.dart';
 import 'services/period_service.dart';
 import 'core/utils/arabic_date.dart';
 import 'features/settings/settings_screen.dart';
+import 'services/notification_service.dart';
+import 'services/font_size_service.dart';
 
-void main() {
+void main() async {
+  // Needed before using plugins in main()
+  WidgetsFlutterBinding.ensureInitialized();
+  await NotificationService.init();
+  await NotificationService.scheduleAll();
+  await FontSizeService.load();
   runApp(const BikNahyaApp());
 }
 
@@ -50,7 +57,17 @@ class _HomeScreenState extends State<HomeScreen> {
   // Memory 3: goes up when a period is completed, so the week row reads again
   int refresh = 0;
 
+  // Memory 4: goes up when we come back from settings, so the list rebuilds
+  int listVersion = 0;
+
   bool get isMorning => period == 'morning';
+
+  @override
+  void initState() {
+    super.initState();
+    // Android 13+: ask once for permission to show notifications
+    NotificationService.requestPermission();
+  }
 
   // The moon/sun button: switch to the other period of the same day
   void _togglePeriod() {
@@ -66,13 +83,18 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   // Opens the settings screen on top of the home screen
-  void _openSettings() {
-    Navigator.push(
+  // When the user comes back, reload the list (they may have changed أذكاري)
+  Future<void> _openSettings() async {
+    await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => SettingsScreen(isMorning: isMorning),
       ),
     );
+    setState(() {
+      adhkarFuture = AdhkarService.load(period);
+      listVersion++;
+    });
   }
 
   @override
@@ -282,7 +304,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   padding: const EdgeInsets.all(24),
                   child: AdhkarTimeline(
                     // A new key per period: the timeline starts fresh
-                    key: ValueKey(period),
+                    key: ValueKey('$period$listVersion'),
                     adhkar: adhkar,
                     period: period,
                     onCompleted: _onCompleted,

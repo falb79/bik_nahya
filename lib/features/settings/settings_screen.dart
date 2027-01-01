@@ -1,6 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../my_adhkar/my_adhkar_screen.dart';
+import '../../services/notification_service.dart';
+import 'widgets/time_wheel_sheet.dart';
+import '../../services/font_size_service.dart';
 
 /// The settings screen. Its colors follow the period shown on the home screen.
 class SettingsScreen extends StatefulWidget {
@@ -13,11 +17,57 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  // Memory 1: the three notification switches (not saved yet, Jan 5 task)
-  List<bool> notifications = [true, true, true];
+  // Memory 1: the two notification switches (morning, evening)
+  List<bool> notifications = [true, true];
 
-  // Memory 2: font size of the adhkar (not saved yet, Jan 8 task)
-  double fontSize = 24;
+  // Memory 1b: the reminder times, in minutes after midnight
+  List<int> times = [
+    NotificationService.defaultMinutes['morning']!,
+    NotificationService.defaultMinutes['evening']!,
+  ];
+
+  static const periods = ['morning', 'evening'];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadNotifications();
+  }
+
+  Future<void> _loadNotifications() async {
+    final m = await NotificationService.isOn('morning');
+    final e = await NotificationService.isOn('evening');
+    final mt = await NotificationService.minutesOf('morning');
+    final et = await NotificationService.minutesOf('evening');
+    if (!mounted) return;
+    setState(() {
+      notifications[0] = m;
+      notifications[1] = e;
+      times = [mt, et];
+    });
+  }
+
+  void _setNotification(int i, bool on) {
+    setState(() => notifications[i] = on);
+    NotificationService.setOn(periods[i], on);
+  }
+
+  // Opens the time wheel. It only shows allowed times for that period
+  Future<void> _pickTime(int i) async {
+    final minutes = await showTimeWheelSheet(
+      context: context,
+      isMorning: i == 0,
+      darkTheme: !isMorning,
+      initialMinutes: times[i],
+    );
+    if (minutes == null || !mounted) return; // closed without choosing
+
+    setState(() => times[i] = minutes);
+    await NotificationService.setMinutes(periods[i], minutes);
+  }
+
+  // Memory 2: font size of the adhkar (saved, starts from the saved value)
+  double fontSize = FontSizeService.size.value;
 
   // ===== Colors: morning (light) or evening (dark) =====
   bool get isMorning => widget.isMorning;
@@ -96,7 +146,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         children: [
           Positioned.fill(
             child: CustomPaint(
-              painter: _MiniScenePainter(
+              painter: MiniScenePainter(
                 isMorning: isMorning,
                 ground: background,
               ),
@@ -188,7 +238,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
       color: Colors.transparent,
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
-        onTap: _soon, // the Jan 4 task
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => MyAdhkarScreen(isMorning: isMorning),
+          ),
+        ),
         child: Ink(
           padding: const EdgeInsets.all(16),
           decoration: _cardDecoration(),
@@ -238,18 +293,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
     const titles = [
       'تنبيه أذكار الصباح',
       'تنبيه أذكار المساء',
-      'تذكير بإكمال اليوم',
     ];
-    const subtitles = [
-      'كل يوم ٦:٠٠ ص',
-      'كل يوم ٤:٠٠ م',
-      'إذا قرأت الصباح ولم تقرأ المساء',
+    final subtitles = [
+      'كل يوم ${NotificationService.label(times[0])}',
+      'كل يوم ${NotificationService.label(times[1])}',
     ];
-    const colors = [AppColors.peach, AppColors.moonGlow, AppColors.coral];
+    const colors = [AppColors.peach, AppColors.moonGlow];
     const icons = [
       Icons.wb_sunny_rounded,
       Icons.nightlight_round,
-      Icons.notifications_active_rounded,
     ];
 
     return Container(
@@ -257,11 +309,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
       decoration: _cardDecoration(),
       child: Column(
         children: [
-          for (var i = 0; i < 3; i++)
-            Container(
+          for (var i = 0; i < 2; i++)
+            InkWell(
+              // Tap the row to change the time
+              onTap: () => _pickTime(i),
+              child: Container(
               constraints: const BoxConstraints(minHeight: 64),
               decoration: BoxDecoration(
-                border: i < 2
+                border: i < 1
                     ? Border(bottom: BorderSide(color: divider))
                     : null,
               ),
@@ -286,7 +341,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                   Switch(
                     value: notifications[i],
-                    onChanged: (on) => setState(() => notifications[i] = on),
+                    onChanged: (on) => _setNotification(i, on),
                     thumbColor: const WidgetStatePropertyAll(Colors.white),
                     trackOutlineColor:
                         const WidgetStatePropertyAll(Colors.transparent),
@@ -298,6 +353,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ],
               ),
+            ),
             ),
         ],
       ),
@@ -336,7 +392,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   activeColor: AppColors.coral,
                   inactiveColor: offTrack,
                   semanticFormatterCallback: (v) => 'حجم الخط ${v.round()}',
-                  onChanged: (v) => setState(() => fontSize = v),
+                  onChanged: (v) {
+                    setState(() => fontSize = v);
+                    FontSizeService.preview(v);
+                  },
+                  // Saved once, when the finger leaves the slider
+                  onChangeEnd: FontSizeService.save,
                 ),
               ),
               Text(
@@ -453,9 +514,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     ];
     const subtitles = [
       'كيف يعمل التطبيق والتتبّع',
-      'شكوى، اقتراح، أو أي ملاحظة',
+      'شكوى أو اقتراح أو أي ملاحظة',
       'الدال على الخير كفاعله',
-      'تقييمك يساعد غيرك يلقاه',
+      'تقييمك يساعد غيرك على الوصول إليه',
       'HadeethEnc.com وحصن المسلم',
       'لا نجمع أي بيانات',
     ];
@@ -556,11 +617,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
 }
 
 /// The small scene at the bottom of the header: sun or moon, and two dunes.
-class _MiniScenePainter extends CustomPainter {
+class MiniScenePainter extends CustomPainter {
   final bool isMorning;
   final Color ground; // the last dune has the page color, so they join
 
-  const _MiniScenePainter({required this.isMorning, required this.ground});
+  const MiniScenePainter({required this.isMorning, required this.ground});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -617,6 +678,6 @@ class _MiniScenePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_MiniScenePainter old) =>
+  bool shouldRepaint(MiniScenePainter old) =>
       old.isMorning != isMorning || old.ground != ground;
 }

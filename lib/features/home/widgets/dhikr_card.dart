@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../models/dhikr.dart';
+import '../../../services/font_size_service.dart';
 
 /// One dhikr card. It only shows what its parent gives it.
 class DhikrCard extends StatelessWidget {
@@ -52,15 +53,21 @@ class DhikrCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                dhikr.text,
-                // Quran: lines stretched edge to edge, like a mushaf page
-                textAlign: dhikr.isQuran ? TextAlign.justify : TextAlign.start,
-                style: TextStyle(
-                  // Quran verses: the font made for the Uthmani script
-                  fontFamily: dhikr.isQuran ? 'AmiriQuran' : 'Amiri',
-                  fontSize: isFocused ? 24 : 18,
-                  height: dhikr.isQuran ? 2.0 : 1.9,
+              // Redraws by itself when the font size changes in settings
+              ValueListenableBuilder<double>(
+                valueListenable: FontSizeService.size,
+                builder: (context, size, _) => Text(
+                  dhikr.text,
+                  // Quran: lines stretched edge to edge, like a mushaf page
+                  textAlign:
+                      dhikr.isQuran ? TextAlign.justify : TextAlign.start,
+                  style: TextStyle(
+                    // Quran verses: the font made for the Uthmani script
+                    fontFamily: dhikr.isQuran ? 'AmiriQuran' : 'Amiri',
+                    // The focused card uses the chosen size, the others ¾ of it
+                    fontSize: isFocused ? size : size * 0.75,
+                    height: dhikr.isQuran ? 2.0 : 1.9,
+                  ),
                 ),
               ),
               const SizedBox(height: 10),
@@ -68,7 +75,14 @@ class DhikrCard extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    isDone ? '✓ تم' : 'متبقي ${Dhikr.labelFor(remaining)}',
+                    isDone
+                        ? '✓ تم'
+                        : [
+                            'المتبقي ${Dhikr.labelFor(remaining)}',
+                            // "· حوالي ٣ دقائق", only for long ones
+                            if (dhikr.timeLeft(remaining) != null)
+                              dhikr.timeLeft(remaining)!,
+                          ].join(' · '),
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: isFocused ? FontWeight.w600 : FontWeight.normal,

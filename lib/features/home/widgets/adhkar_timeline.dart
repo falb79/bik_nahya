@@ -141,6 +141,46 @@ class _AdhkarTimelineState extends State<AdhkarTimeline> {
     widget.onCompleted();
   }
 
+  // Has the user counted anything yet?
+  bool get hasProgress {
+    for (var i = 0; i < remaining.length; i++) {
+      if (remaining[i] != widget.adhkar[i].count) return true;
+    }
+    return false;
+  }
+
+  // ↻ Puts every counter back to the start (asks first).
+  // The half circle stays: what was completed in its time is kept.
+  Future<void> _resetAll() async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('هل تريد البدء من جديد؟'),
+        content: const Text(
+          'ستعود جميع العدادات إلى بدايتها، وإن كنت أتممتها اليوم فسيبقى إتمامك محسوباً.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('ابدأ من جديد'),
+          ),
+        ],
+      ),
+    );
+    if (yes != true || !mounted) return;
+
+    setState(() {
+      remaining = widget.adhkar.map((d) => d.count).toList();
+      focus = 0;
+    });
+    HapticFeedback.heavyImpact();
+    _save();
+  }
+
   void _reset(int i) {
     setState(() {
       remaining[i] = widget.adhkar[i].count;
@@ -170,6 +210,18 @@ class _AdhkarTimelineState extends State<AdhkarTimeline> {
                 ),
               ),
             ),
+            Row(
+              children: [
+                // ↻ only after counting something
+                if (hasProgress)
+                  IconButton(
+                    onPressed: _resetAll,
+                    icon: const Icon(Icons.refresh_rounded),
+                    color: isMorning ? AppColors.plum : Colors.white70,
+                    iconSize: 20,
+                    visualDensity: VisualDensity.compact,
+                    tooltip: 'تصفير العدادات',
+                  ),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
@@ -184,6 +236,8 @@ class _AdhkarTimelineState extends State<AdhkarTimeline> {
                   color: AppColors.plum,
                 ),
               ),
+            ),
+              ],
             ),
           ],
         ),
